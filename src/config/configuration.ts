@@ -1,7 +1,11 @@
 export default () => ({
   nodeEnv: process.env.NODE_ENV ?? 'development',
   port: parseInt(process.env.PORT ?? '3000', 10),
-  frontendUrl: process.env.FRONTEND_URL ?? 'http://localhost:4200',
+  // CORS compara el origen exacto: una barra final bloquearía al frontend
+  frontendUrl: (process.env.FRONTEND_URL ?? 'http://localhost:4200').replace(
+    /\/+$/,
+    '',
+  ),
   ai: {
     baseUrl:
       process.env.AI_BASE_URL ??
