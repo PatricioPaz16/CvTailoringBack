@@ -1,0 +1,16 @@
+Desarrollador Full Stack Senior (Angular / NestJS)
+Nuestra plataforma de software para logística busca una persona para el equipo de producto.
+
+Responsabilidades
+- Desarrollar interfaces en Angular y TypeScript.
+- Diseñar microservicios y API REST con NestJS.
+- Mantener la integración continua y las pruebas unitarias.
+
+Requisitos
+- Experiencia con Angular, TypeScript y Node.js.
+- PostgreSQL y Docker en producción.
+- Kubernetes.
+
+Deseable
+- AWS y Terraform.
+- Comunicación con equipos de negocio.

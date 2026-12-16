@@ -22,6 +22,7 @@ async function bootstrap() {
     app.set('trust proxy', 1);
   }
 
+  app.useBodyParser('json', { limit: '500kb' });
   app.use(helmet());
   app.use(cookieParser());
 
@@ -29,7 +30,7 @@ async function bootstrap() {
     origin: configService.get<string>('frontendUrl'),
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'x-request-id'],
+    allowedHeaders: ['Content-Type', 'x-request-id', 'x-ai-key'],
   });
 
   app.setGlobalPrefix('api');

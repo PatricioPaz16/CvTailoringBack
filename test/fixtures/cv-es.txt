@@ -1,0 +1,38 @@
+Lucía Ferrer Salas
+Desarrolladora Full Stack
+lucia.ferrer@example.com | +51 987 654 321 | Lima, Perú | linkedin.com/in/lucia-ferrer-demo | github.com/lucia-ferrer-demo
+
+RESUMEN PROFESIONAL
+Desarrolladora de aplicaciones web con experiencia en productos internos para logística y retail. Trabajo tanto en interfaz como en servicios.
+
+EXPERIENCIA LABORAL
+Desarrolladora Full Stack | Nórdica Logística
+Marzo 2022 - Actualidad
+• Desarrollé el panel de seguimiento de envíos en Angular y TypeScript usado por 140 operadores.
+• Migré 12 servicios de Express a NestJS y documenté sus API REST.
+• Reduje de 9 a 3 segundos la carga del listado de pedidos optimizando consultas en PostgreSQL.
+• Participo en las guardias de soporte y en la revisión de código del equipo.
+
+Desarrolladora Web | Estudio Ribera
+Enero 2020 - Febrero 2022
+• Construí 8 tiendas en línea para clientes de retail con JavaScript y PHP.
+• Coordiné con diseño la entrega semanal de maquetas en Figma.
+
+PROYECTOS
+Turnero Abierto
+Aplicación de código abierto para reservar turnos en centros comunitarios, hecha con Angular y Node.js.
+
+EDUCACIÓN
+Ingeniería de Sistemas | Universidad Nacional Demo
+2015 - 2019
+
+HABILIDADES TÉCNICAS
+Lenguajes: JavaScript, TypeScript, PHP, SQL
+Frameworks: Express, NestJS, Angular
+Herramientas: Git, Docker, Figma, Scrum
+
+IDIOMAS
+Español (Nativo), Inglés (B2)
+
+CERTIFICACIONES
+Scrum Foundation, 2021

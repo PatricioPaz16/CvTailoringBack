@@ -2,6 +2,17 @@ export default () => ({
   nodeEnv: process.env.NODE_ENV ?? 'development',
   port: parseInt(process.env.PORT ?? '3000', 10),
   frontendUrl: process.env.FRONTEND_URL ?? 'http://localhost:4200',
+  ai: {
+    baseUrl:
+      process.env.AI_BASE_URL ??
+      'https://generativelanguage.googleapis.com/v1beta/openai',
+    apiKey: process.env.AI_API_KEY ?? '',
+    models: (process.env.AI_MODELS ?? 'gemini-3.5-flash-lite,gemini-4-hydrogen')
+      .split(',')
+      .map((model) => model.trim())
+      .filter(Boolean),
+    reasoningEffort: process.env.AI_REASONING_EFFORT ?? 'low',
+  },
   database: {
     host: process.env.DB_HOST ?? 'localhost',
     port: parseInt(process.env.DB_PORT ?? '5432', 10),
@@ -12,7 +23,7 @@ export default () => ({
     runMigrations: process.env.TYPEORM_RUN_MIGRATIONS === 'true',
   },
   jwt: {
-    secret: process.env.JWT_SECRET ?? 'change-me-in-production',
+    secret: process.env.JWT_SECRET,
     accessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN ?? '15m',
     accessCookieMaxAgeMs: parseInt(
       process.env.JWT_ACCESS_COOKIE_MAX_AGE_MS ?? '900000',

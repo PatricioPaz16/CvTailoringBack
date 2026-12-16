@@ -31,6 +31,23 @@ class EnvironmentVariables {
   FRONTEND_URL?: string;
 
   @IsOptional()
+  @IsUrl({ require_tld: false })
+  AI_BASE_URL?: string;
+
+  @IsOptional()
+  @IsString()
+  AI_API_KEY?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  AI_MODELS?: string;
+
+  @IsOptional()
+  @IsString()
+  AI_REASONING_EFFORT?: string;
+
+  @IsOptional()
   @IsString()
   DB_HOST?: string;
 
@@ -54,9 +71,10 @@ class EnvironmentVariables {
   @IsOptional()
   TYPEORM_SYNC?: string;
 
+  @IsOptional()
   @IsString()
   @IsNotEmpty()
-  JWT_SECRET: string;
+  JWT_SECRET?: string;
 
   @IsOptional()
   @IsString()

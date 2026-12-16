@@ -1,16 +1,14 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
 import { randomUUID } from 'crypto';
 import configuration from './config/configuration';
 import { validate } from './config/env.validation';
-import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
-import { DatabaseModule } from './database/database.module';
-import { SeedModule } from './database/seed/seed.module';
-import { AuthModule } from './modules/auth/auth.module';
+import { DocumentsModule } from './modules/documents/documents.module';
 import { HealthModule } from './modules/health/health.module';
-import { UsersModule } from './modules/users/users.module';
+import { TailoringModule } from './modules/tailoring/tailoring.module';
 
 @Module({
   imports: [
@@ -29,6 +27,8 @@ import { UsersModule } from './modules/users/users.module';
         return {
           pinoHttp: {
             level: configService.get<string>('logging.level', 'info'),
+            // La key del usuario nunca debe llegar a los logs.
+            redact: ['req.headers["x-ai-key"]', 'req.headers.cookie'],
             transport: isProduction
               ? undefined
               : {
@@ -46,16 +46,18 @@ import { UsersModule } from './modules/users/users.module';
         };
       },
     }),
-    DatabaseModule,
-    SeedModule,
-    AuthModule,
-    UsersModule,
+    ThrottlerModule.forRoot({
+      throttlers: [{ ttl: 60_000, limit: 90 }],
+      errorMessage: 'Demasiadas solicitudes. Espera un minuto.',
+    }),
     HealthModule,
+    DocumentsModule,
+    TailoringModule,
   ],
   providers: [
     {
       provide: APP_GUARD,
-      useClass: JwtAuthGuard,
+      useClass: ThrottlerGuard,
     },
   ],
 })

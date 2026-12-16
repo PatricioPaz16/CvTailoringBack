@@ -3,7 +3,13 @@ import { Test, TestingModule } from '@nestjs/testing';
 import cookieParser from 'cookie-parser';
 import request from 'supertest';
 import { App } from 'supertest/types';
-import { AppModule } from '../src/app.module';
+import { ConfigModule } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
+import { JwtAuthGuard } from '../src/common/guards/jwt-auth.guard';
+import configuration from '../src/config/configuration';
+import { DatabaseModule } from '../src/database/database.module';
+import { SeedModule } from '../src/database/seed/seed.module';
+import { AuthModule } from '../src/modules/auth/auth.module';
 
 function mergeSetCookie(
   setCookie: string[] | string | undefined,
@@ -16,12 +22,22 @@ function mergeSetCookie(
   return cookies.map((cookie) => cookie.split(';')[0]).join('; ');
 }
 
-describe('Auth flow (e2e)', () => {
+// El módulo de autenticación no forma parte de AppModule: este test es opcional
+// y necesita PostgreSQL. Ejecutar con AUTH_E2E=true.
+const describeAuth = process.env.AUTH_E2E === 'true' ? describe : describe.skip;
+
+describeAuth('Auth flow (e2e)', () => {
   let app: INestApplication<App>;
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
+      imports: [
+        ConfigModule.forRoot({ isGlobal: true, load: [configuration] }),
+        DatabaseModule,
+        SeedModule,
+        AuthModule,
+      ],
+      providers: [{ provide: APP_GUARD, useClass: JwtAuthGuard }],
     }).compile();
 
     app = moduleFixture.createNestApplication();
