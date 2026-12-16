@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: cvtailoring-api
+    runtime: node
+    plan: free
+    # NODE_ENV=production haría que npm omitiera el CLI de Nest, necesario para compilar
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm run start:prod
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Se piden al crear el servicio; nunca se guardan en el repo
+      - key: AI_API_KEY
+        sync: false
+      # URL exacta del frontend, sin barra final
+      - key: FRONTEND_URL
+        sync: false
