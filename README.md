@@ -38,7 +38,7 @@ o agota su cuota, la respuesta es `200` con `engine.mode: "rules"` y el motivo e
 src/modules/
 ├── documents/            Extracción de texto; PDF y DOCX se leen en un worker aislado
 ├── ai/                   Contrato AiProvider y cliente compatible con /chat/completions
-├── photos/               Prompts por estilo y edición con FLUX.2 en Cloudflare Workers AI
+├── photos/               Prompts por estilo y edición con los modelos de imagen de Gemini
 └── tailoring/
     ├── dto/              Contratos de entrada, salida y respuesta de la IA
     └── engine/
@@ -64,8 +64,8 @@ src/modules/
 - **Cuota gratuita.** Ante un fallo pasa al siguiente modelo de `AI_MODELS`, da una segunda vuelta y, si
   todos fallan, usa el modo reglas. Cada intento dura como máximo 25 s y cada llamada 90 s.
 
-- **Fotos.** Necesita `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_API_TOKEN`; sin ellas responde `503`. En
-  `custom`, la IA de texto convierte el pedido en ropa y fondo y rechaza lo que no sea ropa de
+- **Fotos.** Necesita una key de Gemini con facturación (unos $0.034 por foto); con la gratuita responde
+  `503`. En `custom`, la IA de texto convierte el pedido en ropa y fondo y rechaza lo que no sea ropa de
   trabajo. Las fotos no se guardan.
 
 ## Pruebas

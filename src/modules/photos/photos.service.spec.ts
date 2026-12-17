@@ -3,30 +3,35 @@ import { AiProvider } from '../ai/ai-provider';
 import { PhotosService } from './photos.service';
 
 const photo = Buffer.from([0xff, 0xd8, 0xff]);
-const images = { accountId: 'acc', apiToken: 'tok', model: '@cf/m' };
+const ai = { apiKey: 'key', imageModels: ['a', 'b'] };
+const reply = (parts: object[]) =>
+  new Response(JSON.stringify({ candidates: [{ content: { parts } }] }));
+const inlineData = { mimeType: 'image/jpeg', data: 'abc' };
 
 describe('PhotosService', () => {
   const generateJson = jest.fn();
   const fetchMock = jest.spyOn(globalThis, 'fetch');
-  const service = (config: object = images) =>
-    new PhotosService(new ConfigService({ images: config }), {
+  const service = (config: object = ai) =>
+    new PhotosService(new ConfigService({ ai: config }), {
       generateJson,
     } as unknown as AiProvider);
-  const sentPrompt = () =>
-    (fetchMock.mock.calls[0][1]!.body as FormData).get('prompt');
+  const sentPrompt = () => fetchMock.mock.calls[0][1]!.body as string;
 
   beforeEach(() => {
     generateJson.mockReset();
     fetchMock.mockReset();
     fetchMock.mockResolvedValue(
-      new Response(JSON.stringify({ result: { image: '/9j/abc' } })),
+      reply([
+        { inlineData: { mimeType: 'image/png', data: 'draft' }, thought: true },
+        { inlineData },
+      ]),
     );
   });
 
   it('applies a preset without asking the text model', async () => {
     await expect(
       service().restyle(photo, photo, { style: 'formal' }),
-    ).resolves.toEqual({ image: 'data:image/jpeg;base64,/9j/abc' });
+    ).resolves.toEqual({ image: 'data:image/jpeg;base64,abc' });
     expect(sentPrompt()).toContain('dark tie');
     expect(generateJson).not.toHaveBeenCalled();
   });
@@ -56,13 +61,27 @@ describe('PhotosService', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('explains missing configuration and exhausted quota', async () => {
+  it('asks for a paid key when the plan has no image quota', async () => {
+    const formal = { style: 'formal' } as const;
     await expect(
-      service({}).restyle(photo, photo, { style: 'formal' }),
-    ).rejects.toMatchObject({ status: 503 });
-    fetchMock.mockResolvedValue(new Response('{}', { status: 429 }));
+      service({ ...ai, apiKey: '' }).restyle(photo, photo, formal),
+    ).rejects.toThrow('facturación');
+    fetchMock.mockResolvedValue(new Response('limit: 0', { status: 429 }));
+    await expect(service().restyle(photo, photo, formal)).rejects.toThrow(
+      'facturación',
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('tries the next model, and reports a refused photo', async () => {
+    const formal = { style: 'formal' } as const;
+    fetchMock.mockResolvedValueOnce(new Response('', { status: 503 }));
     await expect(
-      service().restyle(photo, photo, { style: 'formal' }),
-    ).rejects.toMatchObject({ status: 429 });
+      service().restyle(photo, photo, formal),
+    ).resolves.toHaveProperty('image');
+    fetchMock.mockResolvedValue(reply([]));
+    await expect(service().restyle(photo, photo, formal)).rejects.toMatchObject(
+      { status: 422 },
+    );
   });
 });

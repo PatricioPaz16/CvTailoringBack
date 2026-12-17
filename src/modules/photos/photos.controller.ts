@@ -28,7 +28,7 @@ export class PhotosController {
   @ApiConsumes('multipart/form-data')
   @ApiOperation({
     summary:
-      'Cambia ropa y fondo de un retrato. Recibe dos JPEG de menos de 512 px: "portrait" y "face"',
+      'Cambia ropa y fondo de un retrato. Recibe dos JPEG: "portrait" y "face"',
   })
   @UseInterceptors(
     FileFieldsInterceptor(
@@ -36,7 +36,7 @@ export class PhotosController {
         { name: 'portrait', maxCount: 1 },
         { name: 'face', maxCount: 1 },
       ],
-      { limits: { fileSize: 512 * 1024 } },
+      { limits: { fileSize: 1024 * 1024 } },
     ),
   )
   restyle(

@@ -49,16 +49,8 @@ class EnvironmentVariables {
 
   @IsOptional()
   @IsString()
-  CLOUDFLARE_ACCOUNT_ID?: string;
-
-  @IsOptional()
-  @IsString()
-  CLOUDFLARE_API_TOKEN?: string;
-
-  @IsOptional()
-  @IsString()
   @IsNotEmpty()
-  CLOUDFLARE_IMAGE_MODEL?: string;
+  AI_IMAGE_MODELS?: string;
 
   @IsOptional()
   @IsString()

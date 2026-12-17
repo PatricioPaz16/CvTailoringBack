@@ -1,9 +1,8 @@
 import {
-  HttpException,
-  HttpStatus,
   Injectable,
   Logger,
   ServiceUnavailableException,
+  UnauthorizedException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -22,9 +21,20 @@ import {
 } from './photo-style.dto';
 
 const TIMEOUT_MS = 60_000;
-const OUTPUT = { width: 768, height: 960 };
+const API = 'https://generativelanguage.googleapis.com/v1beta/models';
 
-/** Cambia ropa y fondo con FLUX.2 en Cloudflare Workers AI. No guarda las fotos. */
+interface GeneratedContent {
+  candidates?: {
+    content?: {
+      parts?: {
+        thought?: boolean;
+        inlineData?: { mimeType: string; data: string };
+      }[];
+    };
+  }[];
+}
+
+/** Cambia ropa y fondo con los modelos de imagen de Gemini. No guarda las fotos. */
 @Injectable()
 export class PhotosService {
   private readonly logger = new Logger(PhotosService.name);
@@ -40,55 +50,68 @@ export class PhotosService {
     request: PhotoStyleRequestDto,
     apiKey?: string,
   ): Promise<StyledPhotoDto> {
-    const account = this.config.get<string>('images.accountId');
-    const token = this.config.get<string>('images.apiToken');
-    if (!account || !token) {
-      throw new ServiceUnavailableException(
-        'El cambio de ropa con IA todavía no está activado en el servidor. Puedes usar "Solo el fondo".',
-      );
-    }
+    const key = apiKey || this.config.get<string>('ai.apiKey');
+    if (!key) throw needsPaidKey();
 
     const look =
       request.style === 'custom'
         ? await this.interpret(request.description!, apiKey)
         : LOOKS[request.style];
 
-    const form = new FormData();
-    form.append('prompt', photoPrompt(look));
-    form.append('input_image_0', jpeg(portrait), 'portrait.jpg');
-    form.append('input_image_1', jpeg(face), 'face.jpg');
-    form.append('width', String(OUTPUT.width));
-    form.append('height', String(OUTPUT.height));
-
-    let response: Response;
-    let body: string;
-    try {
-      response = await fetch(
-        `https://api.cloudflare.com/client/v4/accounts/${account}/ai/run/${this.config.getOrThrow<string>('images.model')}`,
+    const body = JSON.stringify({
+      contents: [
         {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
-          body: form,
-          signal: AbortSignal.timeout(TIMEOUT_MS),
+          parts: [{ text: photoPrompt(look) }, jpeg(portrait), jpeg(face)],
         },
-      );
-      body = await response.text();
-    } catch (error) {
-      this.logger.warn(`Workers AI: ${(error as Error).name}`);
-      throw unavailable();
-    }
+      ],
+      generationConfig: {
+        responseModalities: ['IMAGE'],
+        imageConfig: { aspectRatio: '4:5', imageSize: '1K' },
+      },
+    });
 
-    const image = response.ok ? readImage(body) : null;
-    if (image) return { image };
+    for (const model of this.config.getOrThrow<string[]>('ai.imageModels')) {
+      let response: Response;
+      let text: string;
+      try {
+        response = await fetch(`${API}/${model}:generateContent`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': key,
+          },
+          body,
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+        });
+        text = await response.text();
+      } catch (error) {
+        this.logger.warn(`${model}: ${(error as Error).name}`);
+        continue;
+      }
 
-    this.logger.warn(
-      `Workers AI: HTTP ${response.status} ${body.slice(0, 300)}`,
-    );
-    if (response.status === 429) {
-      throw new HttpException(
-        'Se agotaron las fotos gratuitas de hoy. Inténtalo mañana o usa "Solo el fondo".',
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
+      if (response.ok) {
+        const image = readImage(text);
+        if (image) return { image };
+        this.logger.warn(`${model}: no image returned`);
+        throw new UnprocessableEntityException(
+          'La IA no quiso editar esta foto. Prueba con otra foto u otro estilo.',
+        );
+      }
+
+      this.logger.warn(`${model}: HTTP ${response.status}`);
+      // "limit: 0" no es cuota agotada: el plan gratuito no incluye imágenes.
+      if (response.status === 429 && /limit: 0\b/.test(text)) {
+        throw needsPaidKey();
+      }
+      if (
+        response.status === 401 ||
+        response.status === 403 ||
+        (response.status === 400 && /api.?key/i.test(text))
+      ) {
+        throw new UnauthorizedException(
+          'El proveedor de IA rechazó la API key.',
+        );
+      }
     }
     throw unavailable();
   }
@@ -119,22 +142,26 @@ export class PhotosService {
   }
 }
 
-const jpeg = (buffer: Buffer) =>
-  new Blob([new Uint8Array(buffer)], { type: 'image/jpeg' });
+const jpeg = (buffer: Buffer) => ({
+  inlineData: { mimeType: 'image/jpeg', data: buffer.toString('base64') },
+});
 
 const unavailable = () =>
   new ServiceUnavailableException(
     'La IA de imágenes no respondió. Inténtalo de nuevo en un momento.',
   );
 
+const needsPaidKey = () =>
+  new ServiceUnavailableException(
+    'Cambiar la ropa necesita una key de Gemini con facturación activada. Mientras tanto puedes usar "Solo el fondo".',
+  );
+
 function readImage(body: string): string | null {
-  try {
-    const { result } = JSON.parse(body) as { result?: { image?: unknown } };
-    const image = result?.image;
-    if (typeof image !== 'string' || !image) return null;
-    const type = image.startsWith('/9j/') ? 'jpeg' : 'png';
-    return `data:image/${type};base64,${image}`;
-  } catch {
-    return null;
-  }
+  const parts =
+    (JSON.parse(body) as GeneratedContent).candidates?.[0]?.content?.parts ??
+    [];
+  const image = parts.findLast((part) => part.inlineData && !part.thought);
+  return image?.inlineData
+    ? `data:${image.inlineData.mimeType};base64,${image.inlineData.data}`
+    : null;
 }
