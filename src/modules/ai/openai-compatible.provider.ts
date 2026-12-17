@@ -10,10 +10,10 @@ import {
   AiUnavailableError,
 } from './ai-provider';
 
-const ATTEMPTS_PER_MODEL = 2;
+const ROUNDS = 2;
 const TOTAL_BUDGET_MS = 90_000;
-const ATTEMPT_TIMEOUT_MS = 35_000;
-const MAX_WAIT_MS = 12_000;
+const ATTEMPT_TIMEOUT_MS = 25_000;
+const PAUSE_BETWEEN_ROUNDS_MS = 3_000;
 const KEY_PATTERN = /^[\x21-\x7e]{10,300}$/;
 
 interface ChatCompletion {
@@ -46,8 +46,11 @@ export class OpenAiCompatibleProvider extends AiProvider {
     const deadline = Date.now() + TOTAL_BUDGET_MS;
     let failure: AiFailure = 'unavailable';
 
-    for (const model of this.config.getOrThrow<string[]>('ai.models')) {
-      for (let attempt = 1; attempt <= ATTEMPTS_PER_MODEL; attempt++) {
+    // Cada modelo tiene su propia cuota y su propia saturación: ante un fallo rinde
+    // más probar el siguiente que insistir con el mismo.
+    for (let round = 1; round <= ROUNDS; round++) {
+      if (round > 1) await sleep(PAUSE_BETWEEN_ROUNDS_MS);
+      for (const model of this.config.getOrThrow<string[]>('ai.models')) {
         const remaining = deadline - Date.now();
         if (remaining <= 0) throw new AiUnavailableError(failure);
 
@@ -64,8 +67,7 @@ export class OpenAiCompatibleProvider extends AiProvider {
         } catch (error) {
           failure = 'unavailable';
           this.logger.warn(`${model}: ${(error as Error).name}`);
-          // Un modelo saturado no mejora al insistir: mejor probar el siguiente.
-          break;
+          continue;
         }
 
         if (response.ok) {
@@ -82,12 +84,6 @@ export class OpenAiCompatibleProvider extends AiProvider {
         this.assertKeyAccepted(response.status, body);
 
         failure = response.status === 429 ? 'rate_limit' : 'unavailable';
-        const retryable = response.status === 429 || response.status >= 500;
-        const wait = this.retryDelay(response, attempt);
-        // Una espera larga significa cuota agotada: mejor probar el siguiente modelo.
-        if (!retryable || attempt === ATTEMPTS_PER_MODEL || wait > MAX_WAIT_MS)
-          break;
-        await sleep(Math.min(wait, Math.max(0, deadline - Date.now())));
       }
     }
 
@@ -162,10 +158,5 @@ export class OpenAiCompatibleProvider extends AiProvider {
         'El proveedor de IA rechazó la API key. Revísala o déjala vacía para usar el modo sin IA.',
       );
     }
-  }
-
-  private retryDelay(response: Response, attempt: number): number {
-    const seconds = Number(response.headers.get('retry-after'));
-    return seconds > 0 ? seconds * 1000 : 1000 * 2 ** attempt;
   }
 }

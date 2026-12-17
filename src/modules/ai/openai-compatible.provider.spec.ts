@@ -44,9 +44,10 @@ describe('OpenAiCompatibleProvider', () => {
 
   beforeEach(() => fetchMock.mockReset());
 
-  it('retries a short rate limit on the same model', async () => {
+  it('gives every model a second chance after a pause', async () => {
     fetchMock
-      .mockResolvedValueOnce(reply(429, '', { 'retry-after': '1' }))
+      .mockResolvedValueOnce(reply(503, ''))
+      .mockResolvedValueOnce(reply(429, ''))
       .mockResolvedValueOnce(reply(200, '```json\n{"value":"ok"}\n```'));
     await expect(run()).resolves.toMatchObject({
       data: { value: 'ok' },

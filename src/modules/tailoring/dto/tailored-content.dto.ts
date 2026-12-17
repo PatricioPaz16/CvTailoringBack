@@ -44,8 +44,19 @@ export class TailoredProjectDto {
   @IsString() @MaxLength(2000) description: string;
 }
 
+export class RequirementMatchDto {
+  @IsString() @MaxLength(600) requirement: string;
+  @IsString() @MaxLength(1200) evidence: string;
+}
+
 /** Salida de la segunda: solo redacción y orden, con referencias al original. */
 export class TailoredContentDto {
+  @IsArray()
+  @ArrayMaxSize(90)
+  @ValidateNested({ each: true })
+  @Type(() => RequirementMatchDto)
+  matches: RequirementMatchDto[];
+
   @IsString() @MaxLength(200) headline: string;
   @IsString() @MaxLength(3000) summary: string;
 

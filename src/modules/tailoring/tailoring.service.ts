@@ -14,7 +14,7 @@ import {
 } from './dto/tailoring-response.dto';
 import { scoreCv } from './engine/ats-scorer';
 import { parseCvByRules } from './engine/cv-rules';
-import { fullText } from './engine/cv-text';
+import { fullText, withoutPlaceholders } from './engine/cv-text';
 import { applyTailoring } from './engine/integrity-guard';
 import { analyzeOfferByRules } from './engine/offer-rules';
 import {
@@ -96,7 +96,7 @@ export class TailoringService {
         type: ExtractionDto,
         apiKey,
       });
-      extraction = result.data;
+      extraction = withoutPlaceholders(result.data);
     } catch (error) {
       if (!(error instanceof AiUnavailableError)) throw error;
       return this.draftByRules(request, language, FAILURE_NOTICE[error.reason]);

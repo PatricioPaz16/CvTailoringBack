@@ -10,17 +10,22 @@ import { join } from 'path';
 import { Worker } from 'worker_threads';
 import { CvDocumentDto } from '../tailoring/dto/cv-document.dto';
 import { ExtractedDocumentDto } from './dto/extracted-document.dto';
+import { isLatex, latexToText } from './latex';
 
 const PARSE_TIMEOUT_MS = 15_000;
 const MAX_UNZIPPED_BYTES = 60 * 1024 * 1024;
 const MAX_TEXT_LENGTH = 40_000;
+const MAX_LATEX_LENGTH = 200_000;
 
 @Injectable()
 export class DocumentsService {
   async extract(file: Express.Multer.File): Promise<ExtractedDocumentDto> {
     // Multer entrega el nombre en latin1.
     const fileName = Buffer.from(file.originalname, 'latin1').toString('utf8');
-    const text = this.clean(await this.readText(file.buffer));
+    const raw = await this.readText(file.buffer);
+    const text = this.clean(
+      raw.length <= MAX_LATEX_LENGTH && isLatex(raw) ? latexToText(raw) : raw,
+    );
 
     if (text.length < 40) {
       throw new UnprocessableEntityException(
@@ -50,7 +55,7 @@ export class DocumentsService {
     }
     if (buffer.includes(0)) {
       throw new UnsupportedMediaTypeException(
-        'Formato no soportado. Usa PDF, DOCX, TXT o JSON.',
+        'Formato no soportado. Usa PDF, DOCX, TEX, TXT o JSON.',
       );
     }
     try {

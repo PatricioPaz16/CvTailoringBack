@@ -19,7 +19,7 @@ export class DocumentsController {
 
   @Post('extract')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Extrae el texto de un PDF, DOCX, TXT o JSON' })
+  @ApiOperation({ summary: 'Extrae el texto de un PDF, DOCX, TEX, TXT o JSON' })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {

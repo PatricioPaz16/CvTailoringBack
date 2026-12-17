@@ -11,7 +11,10 @@ export default () => ({
       process.env.AI_BASE_URL ??
       'https://generativelanguage.googleapis.com/v1beta/openai',
     apiKey: process.env.AI_API_KEY ?? '',
-    models: (process.env.AI_MODELS ?? 'gemini-3.5-flash-lite,gemini-4-hydrogen')
+    models: (
+      process.env.AI_MODELS ??
+      'gemini-3-flash-preview,gemini-3.5-flash-lite,gemini-3.1-flash-lite-preview,gemini-4-hydrogen'
+    )
       .split(',')
       .map((model) => model.trim())
       .filter(Boolean),

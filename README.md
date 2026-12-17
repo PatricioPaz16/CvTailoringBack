@@ -22,7 +22,7 @@ reglas: analiza, puntúa y reordena, pero no reescribe ni traduce.
 
 | Método | Ruta | Qué hace |
 |--------|------|----------|
-| POST | `/api/documents/extract` | Texto de un PDF, DOCX, TXT o JSON (máx. 5 MB) |
+| POST | `/api/documents/extract` | Texto de un PDF, DOCX, TEX, TXT o JSON (máx. 5 MB) |
 | POST | `/api/tailoring` | Analiza la oferta y devuelve CV adaptado, puntaje, plantilla y cambios |
 | POST | `/api/tailoring/score` | Recalcula el puntaje de un CV editado, sin IA |
 | GET | `/api/health` | Estado del servicio |
@@ -59,8 +59,8 @@ src/modules/
   resultado.
 - **Puntaje sin IA.** Keywords 45, secciones 20, impacto 20, claridad 15. El mismo CV da siempre el
   mismo número. Es una estimación: ningún ATS comercial publica su fórmula.
-- **Cuota gratuita.** Reintenta esperas cortas, pasa al siguiente modelo de `AI_MODELS` y, si todos
-  fallan, usa el modo reglas. Cada intento dura como máximo 35 s y cada llamada 90 s.
+- **Cuota gratuita.** Ante un fallo pasa al siguiente modelo de `AI_MODELS`, da una segunda vuelta y, si
+  todos fallan, usa el modo reglas. Cada intento dura como máximo 25 s y cada llamada 90 s.
 
 ## Pruebas
 

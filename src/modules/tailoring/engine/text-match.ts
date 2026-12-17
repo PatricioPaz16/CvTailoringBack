@@ -51,7 +51,10 @@ const normalizedSynonyms = SYNONYMS.map((group) => group.map(normalize));
 
 /** `text` debe venir ya normalizado. */
 export function containsTerm(text: string, term: string): boolean {
-  const needle = normalize(term).trim();
+  // Sin la «s» final: "presupuestos" también debe hallar "presupuesto".
+  const needle = normalize(term)
+    .trim()
+    .replace(/(?<=[a-z]{4})s$/, '');
   if (!needle) return false;
   const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return new RegExp(`(?<![a-z0-9])${escaped}(?:e?s)?(?![a-z0-9+#])`).test(text);
@@ -61,6 +64,14 @@ export function mentions(text: string, term: string): boolean {
   const needle = normalize(term).trim();
   const group = normalizedSynonyms.find((g) => g.includes(needle)) ?? [needle];
   return group.some((variant) => containsTerm(text, variant));
+}
+
+/** Dos nombres del mismo término: "Postgres" y "PostgreSQL". */
+export function sameTerm(a: string, b: string): boolean {
+  const [x, y] = [normalize(a).trim(), normalize(b).trim()];
+  return (
+    x === y || normalizedSynonyms.some((g) => g.includes(x) && g.includes(y))
+  );
 }
 
 /** Para puntuar: además acepta los alias que la IA extrajo de la oferta. */

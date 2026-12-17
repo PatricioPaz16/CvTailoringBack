@@ -32,6 +32,7 @@ export const EXTRACTION_SCHEMA = object({
       object({
         term: text,
         aliases: list(text),
+        related: list(text),
         kind: oneOf(KEYWORD_KINDS),
         importance: oneOf(KEYWORD_IMPORTANCES),
       }),
@@ -76,6 +77,8 @@ export const EXTRACTION_SCHEMA = object({
 });
 
 export const TAILORING_SCHEMA = object({
+  // Va primero a propósito: obliga a buscar la prueba antes de redactar.
+  matches: list(object({ requirement: text, evidence: text })),
   headline: text,
   summary: text,
   experience: list(
@@ -109,13 +112,14 @@ ${DATA_NOTICE}
 Job offer:
 - keywords: up to 30 terms a recruiter would actually filter by (tools, methods, certifications, domain knowledge, languages, a few soft skills). Use the exact wording of the offer. Skip generic filler such as "dynamic environment".
 - aliases: only true spelling variants, acronyms or Spanish/English translations of the same term. Never related but different technologies.
+- related: only for "hard" terms, 2 to 4 specific tools, platforms or sub-skills that recruiters also search for next to this one and that someone who masters the term often knows (Git: GitHub, GitLab; SEO: Google Search Console, Ahrefs). Empty array when nothing fits or for "soft" terms. Do not repeat other keywords.
 - kind: "hard" for verifiable knowledge or tools, "soft" for behaviours.
 - importance: "preferred" when the offer marks it as a plus; otherwise "required".
 - company: empty string when not stated.
 
 Résumé:
 - Transcribe, do not improve. Keep every job, bullet, number and date. Do not infer anything that is not written.
-- Use an empty string or empty array for missing data.
+- Use an empty string or empty array for missing data, never a placeholder such as "not specified".
 - Repair line breaks and hyphenation caused by PDF extraction.
 - Keep dates as written. Put certifications, awards, volunteering or publications in extras, one entry per section.
 - Write the résumé values in ${LANGUAGE_NAME[language]}. If the résumé is in another language, translate it literally; keep names of people, companies, products and technologies unchanged.`,
@@ -138,13 +142,17 @@ Hard rules:
 - Do not calculate years of experience.
 - Wording taken from the job is a claim too: context such as "in production", "at scale" or "microservices" needs support in the résumé. A listed skill only proves the person knows it, not where or how they used it.
 - If the résumé has no summary, write 1 or 2 sentences that restate its experience. No statements about ability, focus or intent ("capable of", "focused on").
-- Do not raise the level of involvement: "helped with" must not become "led".
+- Do not raise the level of involvement: "helped with" ("ayudé") becomes "collaborated on" ("colaboré en"), never "led" or "managed".
+- No self-ratings ("expert", "advanced", "solid"), and no adjectives, purposes, audiences or outcomes the résumé does not state. Keep who received the work.
+
+First fill "matches": for every responsibility and required keyword of the job, copy word for word the résumé fragment that proves it ("requirement" is the exact keyword term or responsibility), including transferable experience described in other words. Use an empty string when nothing proves it. Base the whole edit on those matches.
 
 Editing:
+- Rewrite for this job; do not hand back the original sentences. A bullet may stay as it is only if it already leads with what the job asks for.
 - Write in ${LANGUAGE_NAME[language]}.
-- headline: the candidate's real profession phrased close to the job title. Never claim a seniority they do not show.
-- summary: 2 to 4 sentences in implied first person, most relevant facts first. No clichés ("passionate", "proactive", "results-oriented").
-- experience: one entry per job, with its 0-based index. Rewrite each bullet as action, what was done, result. One idea, at most 30 words. "source" is the 0-based index of the original bullet. Order bullets by relevance to the job.
+- headline: the candidate's real profession phrased close to the job title, plus up to two proven skills the job requires. Never claim a seniority they do not show.
+- summary: 2 to 4 sentences in implied first person. Open with the profession and the proven requirement that matters most, then the strongest result with its figure, then other proven requirements. No clichés ("passionate", "proactive", "results-oriented").
+- experience: one entry per job, with its 0-based index. Rewrite each bullet as strong action verb, what was done and with which tool, result. Start with the part this job cares about and keep every figure. Replace casual or passive wording ("I did", "I was in charge of") with a precise verb of the same level of involvement. One idea, at most 30 words. "source" is the 0-based index of the original bullet. Order bullets by relevance to the job.
 - Use the job's exact wording when the résumé shows the same thing under another name. Do not repeat keywords to raise density.
 - projects: most relevant first, with their original 0-based index.
 - skills: regroup and order by relevance, using only listed skills or ones demonstrated in the text.

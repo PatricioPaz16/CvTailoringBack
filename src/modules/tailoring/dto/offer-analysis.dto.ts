@@ -3,6 +3,7 @@ import {
   ArrayMaxSize,
   IsArray,
   IsIn,
+  IsOptional,
   IsString,
   MaxLength,
   ValidateNested,
@@ -46,6 +47,14 @@ export class OfferKeywordDto {
   @IsString({ each: true })
   @MaxLength(120, { each: true })
   aliases: string[];
+
+  /** Herramientas concretas o vecinas (Git → GitHub). Solo se sugieren, nunca puntúan. */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(12)
+  @IsString({ each: true })
+  @MaxLength(120, { each: true })
+  related?: string[];
 
   @IsIn(KEYWORD_KINDS) kind: (typeof KEYWORD_KINDS)[number];
   @IsIn(KEYWORD_IMPORTANCES) importance: (typeof KEYWORD_IMPORTANCES)[number];

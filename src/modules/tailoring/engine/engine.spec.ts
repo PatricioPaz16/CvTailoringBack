@@ -3,6 +3,7 @@ import { join } from 'path';
 import { TailoredContentDto } from '../dto/tailored-content.dto';
 import { scoreCv } from './ats-scorer';
 import { parseCvByRules } from './cv-rules';
+import { withoutPlaceholders } from './cv-text';
 import { applyTailoring } from './integrity-guard';
 import { analyzeOfferByRules } from './offer-rules';
 import { reorderByRelevance } from './rules-tailoring';
@@ -28,6 +29,7 @@ describe('text matching', () => {
       true,
     );
     expect(mentions(normalize('Despliegue en K8s'), 'Kubernetes')).toBe(true);
+    expect(mentions(normalize('Un presupuesto'), 'Presupuestos')).toBe(true);
     expect(mentions(normalize('kuber-\nnetes'), 'Kubernetes')).toBe(true);
   });
 
@@ -37,6 +39,16 @@ describe('text matching', () => {
       detectLanguage('We are looking for a developer to work with the team'),
     ).toBe('en');
   });
+});
+
+it('blanks placeholders but keeps real text', () => {
+  expect(
+    withoutPlaceholders({
+      a: 'No especificado',
+      b: ['N/A', 'Nadia'],
+      c: 'None.',
+    }),
+  ).toEqual({ a: '', b: ['', 'Nadia'], c: '' });
 });
 
 describe('rule-based parsing', () => {
@@ -109,6 +121,7 @@ describe('ATS score', () => {
 
 describe('integrity guard', () => {
   const tailored: TailoredContentDto = {
+    matches: [],
     headline: 'Desarrolladora Full Stack Angular / NestJS',
     summary:
       'Desarrolladora web con Angular y NestJS. Experta en Kubernetes. Más de 7 años de experiencia.',
@@ -151,6 +164,54 @@ describe('integrity guard', () => {
     ]);
     expect(result.summary).toBe('Desarrolladora web con Angular y NestJS.');
     expect(discarded.join()).toMatch(/Kubernetes.*45.*GraphQL/s);
+  });
+
+  it('accepts a concept proven by a literal quote, never a tool name', () => {
+    const term = (name: string) => ({
+      term: name,
+      aliases: [],
+      kind: 'hard' as const,
+      importance: 'required' as const,
+    });
+    const propose = (evidence: string) =>
+      applyTailoring(
+        cv,
+        {
+          ...tailored,
+          summary: 'Hago mejora de rendimiento. Uso Meta Ads.',
+          matches: [
+            { requirement: 'mejora de rendimiento', evidence },
+            { requirement: 'Meta Ads', evidence },
+          ],
+        },
+        [term('mejora de rendimiento'), term('Meta Ads')],
+        cvText,
+      ).cv.summary;
+    expect(propose('Reduje de 9 a 3 segundos la carga')).toBe(
+      'Hago mejora de rendimiento.',
+    );
+    expect(propose('Una cita que no está en el CV')).toBe(cv.summary);
+  });
+
+  it('shows the exact wording of the offer next to an equivalent skill', () => {
+    const { cv: renamed } = applyTailoring(
+      cv,
+      {
+        ...tailored,
+        skills: [{ name: 'Stack', items: ['TypeScript', 'SQL'] }],
+      },
+      [
+        { term: 'TS', aliases: [], kind: 'hard', importance: 'required' },
+        {
+          term: 'MySQL',
+          aliases: ['SQL'],
+          kind: 'hard',
+          importance: 'required',
+        },
+      ],
+      cvText,
+    );
+    expect(renamed.skills[0].items).toEqual(['TS (TypeScript)', 'SQL']);
   });
 
   it('never changes facts nor loses content', () => {
