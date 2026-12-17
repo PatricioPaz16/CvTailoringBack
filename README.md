@@ -25,6 +25,7 @@ reglas: analiza, puntúa y reordena, pero no reescribe ni traduce.
 | POST | `/api/documents/extract` | Texto de un PDF, DOCX, TEX, TXT o JSON (máx. 5 MB) |
 | POST | `/api/tailoring` | Analiza la oferta y devuelve CV adaptado, puntaje, plantilla y cambios |
 | POST | `/api/tailoring/score` | Recalcula el puntaje de un CV editado, sin IA |
+| POST | `/api/photos/style` | Cambia ropa y fondo de un retrato: `formal`, `semiformal` o `custom` |
 | GET | `/api/health` | Estado del servicio |
 
 Errores: `400` datos inválidos, `401` key rechazada, `413` archivo o texto muy grande, `415`
@@ -37,6 +38,7 @@ o agota su cuota, la respuesta es `200` con `engine.mode: "rules"` y el motivo e
 src/modules/
 ├── documents/            Extracción de texto; PDF y DOCX se leen en un worker aislado
 ├── ai/                   Contrato AiProvider y cliente compatible con /chat/completions
+├── photos/               Prompts por estilo y edición con FLUX.2 en Cloudflare Workers AI
 └── tailoring/
     ├── dto/              Contratos de entrada, salida y respuesta de la IA
     └── engine/
@@ -61,6 +63,10 @@ src/modules/
   mismo número. Es una estimación: ningún ATS comercial publica su fórmula.
 - **Cuota gratuita.** Ante un fallo pasa al siguiente modelo de `AI_MODELS`, da una segunda vuelta y, si
   todos fallan, usa el modo reglas. Cada intento dura como máximo 25 s y cada llamada 90 s.
+
+- **Fotos.** Necesita `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_API_TOKEN`; sin ellas responde `503`. En
+  `custom`, la IA de texto convierte el pedido en ropa y fondo y rechaza lo que no sea ropa de
+  trabajo. Las fotos no se guardan.
 
 ## Pruebas
 

@@ -8,6 +8,7 @@ import configuration from './config/configuration';
 import { validate } from './config/env.validation';
 import { DocumentsModule } from './modules/documents/documents.module';
 import { HealthModule } from './modules/health/health.module';
+import { PhotosModule } from './modules/photos/photos.module';
 import { TailoringModule } from './modules/tailoring/tailoring.module';
 
 @Module({
@@ -53,6 +54,7 @@ import { TailoringModule } from './modules/tailoring/tailoring.module';
     HealthModule,
     DocumentsModule,
     TailoringModule,
+    PhotosModule,
   ],
   providers: [
     {

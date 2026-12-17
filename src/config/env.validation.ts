@@ -49,6 +49,19 @@ class EnvironmentVariables {
 
   @IsOptional()
   @IsString()
+  CLOUDFLARE_ACCOUNT_ID?: string;
+
+  @IsOptional()
+  @IsString()
+  CLOUDFLARE_API_TOKEN?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  CLOUDFLARE_IMAGE_MODEL?: string;
+
+  @IsOptional()
+  @IsString()
   DB_HOST?: string;
 
   @IsOptional()

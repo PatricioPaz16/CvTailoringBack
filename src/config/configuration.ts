@@ -20,6 +20,13 @@ export default () => ({
       .filter(Boolean),
     reasoningEffort: process.env.AI_REASONING_EFFORT ?? 'low',
   },
+  images: {
+    accountId: process.env.CLOUDFLARE_ACCOUNT_ID ?? '',
+    apiToken: process.env.CLOUDFLARE_API_TOKEN ?? '',
+    model:
+      process.env.CLOUDFLARE_IMAGE_MODEL ??
+      '@cf/black-forest-labs/flux-2-klein-4b',
+  },
   database: {
     host: process.env.DB_HOST ?? 'localhost',
     port: parseInt(process.env.DB_PORT ?? '5432', 10),
